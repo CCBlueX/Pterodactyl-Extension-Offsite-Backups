@@ -11,7 +11,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use OffsiteBackups\Models\Copy;
 use Psr\Http\Message\StreamInterface;
 use Pterodactyl\Contracts\Backups\DeletesBackups;
@@ -306,6 +308,12 @@ final readonly class Panel
             'password' => (string) Crypt::decrypt($host->password),
             'database' => (string) $database->database,
         ];
+    }
+
+    public function isServerCreatorCopy(Backup $backup): bool
+    {
+        return Schema::hasTable('ext_server_creator_copies')
+            && DB::table('ext_server_creator_copies')->where('backup_uuid', $backup->uuid)->exists();
     }
 
     private function daemonError(DaemonConnectionException $exception): string

@@ -47,7 +47,7 @@ final readonly class Copies
 
         $server = $this->panel->server((int) $backup->server_id);
 
-        if ($server === null || ! $backup->is_successful || ! Allowance::for($server)['enabled']) {
+        if ($server === null || ! $backup->is_successful || $this->panel->isServerCreatorCopy($backup) || ! Allowance::for($server)['enabled']) {
             return 0;
         }
 
