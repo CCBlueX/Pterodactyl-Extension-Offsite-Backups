@@ -6,6 +6,7 @@ namespace OffsiteBackups\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Pterodactyl\Models\Server;
 
 /**
@@ -41,6 +42,7 @@ use Pterodactyl\Models\Server;
  * @property Destination $destination
  * @property Rule|null $rule
  * @property Server|null $server
+ * @property Archive|null $archive
  */
 final class Copy extends Model
 {
@@ -85,5 +87,11 @@ final class Copy extends Model
     public function server(): BelongsTo
     {
         return $this->belongsTo(Server::class)->without('allocation');
+    }
+
+    /** @return HasOne<Archive, $this> */
+    public function archive(): HasOne
+    {
+        return $this->hasOne(Archive::class);
     }
 }

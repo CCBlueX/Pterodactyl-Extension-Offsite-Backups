@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCurrentServerRequired } from '@pterodactyl/sdk';
 import type { ViewProps } from '@pterodactyl/sdk/theme';
 import { keys } from '../api';
+import ArchiveCard from '../components/ArchiveCard';
 import OffsiteCopiesCard from '../components/OffsiteCopiesCard';
 import ProtectionBanner from '../components/ProtectionBanner';
 
@@ -26,6 +27,7 @@ export default function BackupList({ model, Default }: ViewProps<'server.backups
             <ProtectionBanner />
             <Default model={model} />
             <OffsiteCopiesCard />
+            <ArchiveCard />
         </>
     );
 }

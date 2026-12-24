@@ -5,6 +5,7 @@ export interface OffsiteBackup {
     key: string;
     name: string;
     local: boolean;
+    archive: boolean;
     bytes: number | null;
     createdAt: string;
     destinations: string[];
@@ -31,6 +32,7 @@ export function groupCopies(copies: ClientCopy[]): OffsiteBackup[] {
             key,
             name: primary.backup_name,
             local: primary.local,
+            archive: primary.archive,
             bytes: primary.bytes,
             createdAt: ordered[0].created_at,
             destinations: ordered.map((copy) => copy.destination),

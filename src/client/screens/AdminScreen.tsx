@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react';
 import { PageContentBlock, PanelLink, usePanelNavigate, type ScreenComponentProps } from '@pterodactyl/sdk';
 import Tabs from '../components/Tabs';
+import ArchivesTab from './admin/ArchivesTab';
 import CopiesTab from './admin/CopiesTab';
 import DestinationsTab from './admin/DestinationsTab';
 import OverviewTab from './admin/OverviewTab';
@@ -12,6 +13,7 @@ const TABS = [
     { id: 'destinations', label: 'Destinations' },
     { id: 'rules', label: 'Backup rules' },
     { id: 'copies', label: 'Copies' },
+    { id: 'archives', label: 'Archives' },
     { id: 'storage', label: 'Backup storage' },
 ] as const;
 
@@ -39,6 +41,7 @@ export default function AdminScreen({ data }: ScreenComponentProps) {
             {tab === 'destinations' && <DestinationsTab />}
             {tab === 'rules' && <RulesTab />}
             {tab === 'copies' && <CopiesTab />}
+            {tab === 'archives' && <ArchivesTab />}
             {tab === 'storage' && <StorageTab />}
         </PageContentBlock>
     );

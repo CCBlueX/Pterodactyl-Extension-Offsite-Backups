@@ -18,6 +18,7 @@ use OffsiteBackups\Models\Run;
 use OffsiteBackups\Notifications\Discord;
 use OffsiteBackups\Panel\Panel;
 use OffsiteBackups\Services\Copies;
+use OffsiteBackups\Services\Restorer;
 use OffsiteBackups\Services\Retention;
 use OffsiteBackups\Settings;
 use OffsiteBackups\Transfers\Connector;
@@ -35,7 +36,7 @@ final class MaintainCommand extends Command
 
     protected $description = 'Remove copies of deleted servers, apply retention, prune deduplicated storage and tidy up.';
 
-    public function handle(Settings $settings, Copies $copies, Retention $retention, Discord $discord, Panel $panel, Connector $connector, Dedup $dedup, Repositories $repositories): int
+    public function handle(Settings $settings, Copies $copies, Retention $retention, Restorer $restorer, Discord $discord, Panel $panel, Connector $connector, Dedup $dedup, Repositories $repositories): int
     {
         ini_set('memory_limit', '512M');
         set_time_limit(0);
@@ -45,7 +46,7 @@ final class MaintainCommand extends Command
         $this->step('orphans', fn () => $this->orphans($settings, $copies, $discord, $panel, $now));
         $this->step('retention', fn () => $this->info("Retention removed {$retention->sweep()} copies."));
         $this->step('prune', fn () => $this->prune($connector, $dedup, $repositories, $discord));
-        $this->step('tidy', fn () => $this->tidy($panel, $now));
+        $this->step('tidy', fn () => $this->tidy($restorer, $now));
 
         return self::SUCCESS;
     }
@@ -75,7 +76,7 @@ final class MaintainCommand extends Command
         $freed = 0;
         $servers = [];
 
-        Copy::query()->with('destination')->whereNull('server_id')->where('status', '!=', 'running')->each(function (Copy $copy) use ($copies, $now, $cutoff, &$deleted, &$freed, &$servers): void {
+        Copy::query()->with('destination')->whereNull('server_id')->whereDoesntHave('archive')->where('status', '!=', 'running')->each(function (Copy $copy) use ($copies, $now, $cutoff, &$deleted, &$freed, &$servers): void {
             $since = $copy->details['orphaned_at'] ?? null;
 
             if (! is_string($since)) {
@@ -155,18 +156,12 @@ final class MaintainCommand extends Command
         }
     }
 
-    private function tidy(Panel $panel, CarbonImmutable $now): void
+    private function tidy(Restorer $restorer, CarbonImmutable $now): void
     {
         Link::query()->where('expires_at', '<', $now)->delete();
 
         Run::query()->whereIn('status', ['done', 'skipped', 'failed'])->where('updated_at', '<', $now->subDays(self::RUN_DAYS))->delete();
 
-        Restore::query()->where('status', 'running')->where('created_at', '<', $now->subHours(self::RESTORE_HOURS))->each(static function (Restore $restore) use ($panel): void {
-            $restore->update(['status' => 'failed']);
-
-            if ($restore->revived !== null) {
-                $panel->trashBackup($restore->backup_uuid);
-            }
-        });
+        Restore::query()->where('status', 'running')->where('created_at', '<', $now->subHours(self::RESTORE_HOURS))->each($restorer->abandon(...));
     }
 }

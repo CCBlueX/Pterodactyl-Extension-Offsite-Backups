@@ -4,6 +4,7 @@ export type DestinationStatus = 'ok' | 'error' | 'paused';
 export type CopyStatus = 'queued' | 'running' | 'verified' | 'failed';
 export type CopyKind = 'backup' | 'database';
 export type StorageChoice = 'default' | 'node' | 's3';
+export type ArchiveStatus = 'queued' | 'backing_up' | 'copying' | 'checking' | 'deleting' | 'undoing' | 'archived' | 'recover_queued' | 'recovering' | 'recovered' | 'failed';
 export type TargetType = 'all' | 'nodes' | 'eggs' | 'servers';
 export type LookupType = 'nodes' | 'eggs' | 'servers';
 
@@ -91,6 +92,7 @@ export interface Copy {
     server: { id: number | null; uuid: string; name: string };
     backup: { uuid: string | null; name: string; local: boolean };
     kind: CopyKind;
+    archive: boolean;
     database: string | null;
     destination: { id: number; name: string; kind: DestinationKind; format: DestinationFormat };
     rule: Named | null;
@@ -223,6 +225,58 @@ export interface ClientCopy {
     bytes: number | null;
     created_at: string;
     destination: string;
+    archive: boolean;
+}
+
+export interface Archive {
+    server: string;
+    status: ArchiveStatus;
+    suspended: boolean;
+    manageable: boolean;
+    progress: Progress | null;
+    bytes: number | null;
+    archived_at: string | null;
+    error: string | null;
+}
+
+export interface AdminArchive {
+    id: number;
+    server: { id: number | null; uuid: string; name: string };
+    status: ArchiveStatus;
+    suspended: boolean;
+    requested_by: string | null;
+    progress: Progress | null;
+    bytes: number | null;
+    stored_bytes: number | null;
+    copy_id: number | null;
+    destination: string | null;
+    archived_at: string | null;
+    created_at: string;
+    error: string | null;
+    cause: string | null;
+}
+
+export interface ArchivePage {
+    available: boolean;
+    data: AdminArchive[];
+    meta: { page: number; per_page: number; total: number };
+}
+
+export interface OfflineServer {
+    id: number;
+    name: string;
+    owner: string;
+    node: string;
+    suspended: boolean;
+    bytes: number;
+    last_activity: string | null;
+    last_run: string | null;
+}
+
+export interface OfflineServerPage {
+    data: OfflineServer[];
+    meta: { page: number; per_page: number; total: number };
+    unreachable: string[];
 }
 
 export interface ClientOverview {
@@ -231,4 +285,5 @@ export interface ClientOverview {
     stored_bytes: number;
     count: number;
     copies: ClientCopy[];
+    can_archive: boolean;
 }

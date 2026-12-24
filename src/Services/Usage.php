@@ -21,7 +21,7 @@ final readonly class Usage
         $id = $server instanceof Server ? (int) $server->id : $server;
         $model = $server instanceof Server ? $server : Server::query()->find($id);
 
-        $verified = Copy::query()->where('server_id', $id)->where('status', 'verified');
+        $verified = Copy::query()->where('server_id', $id)->where('status', 'verified')->whereDoesntHave('archive');
         $last = (clone $verified)->max('finished_at');
 
         $rules = $model !== null ? Matcher::rulesFor($model) : collect();

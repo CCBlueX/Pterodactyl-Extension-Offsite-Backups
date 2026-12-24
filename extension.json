@@ -16,7 +16,9 @@
         "mode": "native",
         "prefix": "ofs",
         "views": [
-            "server.backups"
+            "dashboard.serverCard.metrics",
+            "server.backups",
+            "server.conflict"
         ],
         "screens": [
             {

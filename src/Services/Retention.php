@@ -91,7 +91,7 @@ final readonly class Retention
             return;
         }
 
-        $copies = Copy::query()->with('destination')->where('server_uuid', $serverUuid)->where('status', 'verified')->orderByDesc('created_at')->orderByDesc('id')->get();
+        $copies = Copy::query()->with('destination')->where('server_uuid', $serverUuid)->where('status', 'verified')->whereDoesntHave('archive')->orderByDesc('created_at')->orderByDesc('id')->get();
         $backups = $copies->where('kind', 'backup')->count();
         $bytes = (int) $copies->sum('stored_bytes');
         // The newest backup copy and the newest dump of each database always stay.

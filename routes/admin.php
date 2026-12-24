@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use OffsiteBackups\Http\Controllers\ArchiveController;
 use OffsiteBackups\Http\Controllers\CopyController;
 use OffsiteBackups\Http\Controllers\DestinationController;
 use OffsiteBackups\Http\Controllers\OverviewController;
@@ -38,6 +39,13 @@ Route::post('/copies/{id}/retry', [CopyController::class, 'retry'])->whereNumber
 Route::post('/copies/{id}/check', [CopyController::class, 'check'])->whereNumber('id');
 Route::post('/copies/{id}/download', [CopyController::class, 'download'])->whereNumber('id');
 Route::post('/copies/{id}/restore', [CopyController::class, 'restore'])->whereNumber('id');
+
+Route::get('/archives', [ArchiveController::class, 'index']);
+Route::get('/archives/candidates', [ArchiveController::class, 'candidates']);
+Route::post('/archives', [ArchiveController::class, 'store']);
+Route::post('/archives/{id}/recover', [ArchiveController::class, 'recover'])->whereNumber('id');
+Route::post('/archives/{id}/cancel', [ArchiveController::class, 'cancel'])->whereNumber('id');
+Route::delete('/archives/{id}', [ArchiveController::class, 'destroy'])->whereNumber('id');
 
 Route::get('/servers/{id}', [ServerController::class, 'show'])->whereNumber('id');
 Route::put('/servers/{id}', [ServerController::class, 'update'])->whereNumber('id');

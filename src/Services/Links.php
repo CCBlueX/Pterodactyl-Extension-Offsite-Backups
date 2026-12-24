@@ -43,7 +43,12 @@ final readonly class Links
 
     public function restoreUrl(Copy $copy): string
     {
-        return $this->presigned($copy) ?? $this->settings->nodePanelUrl().self::ROUTE.$this->create($copy, 'restore', null);
+        return $this->presigned($copy) ?? $this->recoverUrl($copy);
+    }
+
+    public function recoverUrl(Copy $copy): string
+    {
+        return $this->settings->nodePanelUrl().self::ROUTE.$this->create($copy, 'restore', null);
     }
 
     public function consume(string $secret, ?User $sessionUser): Link

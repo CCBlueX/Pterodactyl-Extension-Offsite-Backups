@@ -35,6 +35,8 @@ use RuntimeException;
  */
 final readonly class Panel
 {
+    private const string IGNORE_NOTHING = '# Archive: every file';
+
     public function __construct(private NodeJwt $jwt) {}
 
     public function server(int $id): ?Server
@@ -125,6 +127,31 @@ final readonly class Panel
         return app(InitiatesBackups::class)->setIsLocked(false)->setIgnoredFiles([])->initiate($server, $name, $override);
     }
 
+    public function initiateArchiveBackup(Server $server, string $name): Backup
+    {
+        $unlimited = clone $server;
+        $unlimited->backup_limit = PHP_INT_MAX;
+        $period = config('backups.throttles.period');
+
+        try {
+            config(['backups.throttles.period' => 0]);
+
+            return app(InitiatesBackups::class)->setIsLocked(false)->setIgnoredFiles([self::IGNORE_NOTHING])->initiate($unlimited, $name);
+        } finally {
+            config(['backups.throttles.period' => $period]);
+        }
+    }
+
+    public function isArchiveBackup(Backup $backup): bool
+    {
+        return $backup->ignored_files === [self::IGNORE_NOTHING];
+    }
+
+    public function archiveBackup(Server $server, string $name): ?Backup
+    {
+        return Backup::query()->with('server')->where('server_id', $server->id)->where('name', $name)->get()->first($this->isArchiveBackup(...));
+    }
+
     public function deleteBackup(Backup $backup): void
     {
         app(DeletesBackups::class)->delete($backup);
@@ -204,6 +231,31 @@ final readonly class Panel
     public function setStatus(Server $server, ?string $status): void
     {
         $server->update(['status' => $status]);
+    }
+
+    public function lock(Server $server): void
+    {
+        $previous = $server->status;
+        $this->setStatus($server, Server::STATUS_SUSPENDED);
+
+        try {
+            $this->sync($server);
+        } catch (DaemonConnectionException $exception) {
+            $this->setStatus($server, $previous);
+
+            throw $exception;
+        }
+    }
+
+    public function unlock(Server $server, bool $suspended): void
+    {
+        $this->setStatus($server, $suspended ? Server::STATUS_SUSPENDED : null);
+        $this->sync($server);
+    }
+
+    public function sync(Server $server): void
+    {
+        Daemon::server($server)->sync();
     }
 
     public function isRestoring(Server $server): bool

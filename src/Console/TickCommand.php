@@ -9,6 +9,7 @@ use Cron\CronExpression;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use OffsiteBackups\Models\Archive;
 use OffsiteBackups\Models\Rule;
 use OffsiteBackups\Models\Run;
 use OffsiteBackups\Panel\Panel;
@@ -112,6 +113,12 @@ final class TickCommand extends Command
 
         if ($rule === null || ! $rule->enabled || $server === null) {
             $run->update(['status' => 'skipped', 'message' => 'The rule or the server is gone or disabled.']);
+
+            return;
+        }
+
+        if (Archive::locking($server) !== null) {
+            $run->update(['status' => 'skipped', 'message' => 'The server is archived.']);
 
             return;
         }

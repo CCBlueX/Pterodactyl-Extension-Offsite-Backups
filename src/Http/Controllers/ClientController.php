@@ -9,10 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use OffsiteBackups\Http\Presenters\ClientCopyPresenter;
 use OffsiteBackups\Models\Copy;
+use OffsiteBackups\Services\Allowance;
+use OffsiteBackups\Services\Archives;
 use OffsiteBackups\Services\Links;
 use OffsiteBackups\Services\Restorer;
 use OffsiteBackups\Services\Usage;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Models\User;
 
 /** Off-site copies on a server's Backups page. Failed copies and database dumps stay hidden. */
 final class ClientController
@@ -25,7 +28,7 @@ final class ClientController
 
         $usage = Usage::forServer($server);
         $copies = Copy::query()
-            ->with('destination')
+            ->with(['destination', 'archive'])
             ->where('server_id', $server->id)
             ->where('kind', 'backup')
             ->whereIn('status', ['queued', 'running', 'verified'])
@@ -39,6 +42,7 @@ final class ClientController
             'stored_bytes' => $usage['stored_bytes'],
             'count' => $usage['copies'],
             'copies' => ClientCopyPresenter::many($copies),
+            'can_archive' => $this->canArchive($request->user(), $server),
         ]);
     }
 
@@ -57,6 +61,11 @@ final class ClientController
         abort_unless($request->user()->can('backup.download', $server), 403);
 
         return new JsonResponse(['url' => $this->links->downloadUrl($this->verified($server, $uuid), $request->user())]);
+    }
+
+    private function canArchive(User $user, Server $server): bool
+    {
+        return Archives::destination() !== null && ($user->root_admin || ($server->owner_id === $user->id && Allowance::for($server)['enabled']));
     }
 
     private function verified(Server $server, string $uuid): Copy

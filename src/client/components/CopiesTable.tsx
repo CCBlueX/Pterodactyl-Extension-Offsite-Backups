@@ -108,6 +108,11 @@ export default function CopiesTable({ rows, emptyState, isFetching, pagination, 
                                 Kept off-site
                             </Badge>
                         )}
+                        {copy.archive && (
+                            <Badge variant='soft' tone='accent' size='sm' className='ofs:shrink-0'>
+                                Archive
+                            </Badge>
+                        )}
                     </p>
                     {copy.rule && <p className='ofs:truncate ofs:text-xs ofs:text-muted-foreground'>{copy.rule.name}</p>}
                 </div>
@@ -160,7 +165,7 @@ export default function CopiesTable({ rows, emptyState, isFetching, pagination, 
                             disabledReason='Only finished copies can be downloaded'
                             onClick={() => download.mutate(copy)}
                         />
-                        <DeleteAction aria-label={`Delete ${name}`} disabled={copy.status === 'running'} disabledReason='Wait until the copy finishes' onClick={() => setRemoving(copy)} />
+                        <DeleteAction aria-label={`Delete ${name}`} disabled={copy.status === 'running' || copy.archive} disabledReason={copy.archive ? 'Managed on the Archives tab' : 'Wait until the copy finishes'} onClick={() => setRemoving(copy)} />
                         <RowActionsMenu label={`More actions for ${name}`}>
                             <DropdownMenuItem icon={Info} onClick={() => setDetails(copy)}>
                                 Details

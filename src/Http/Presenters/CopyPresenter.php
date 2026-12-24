@@ -12,7 +12,7 @@ use Pterodactyl\Models\Backup;
 final readonly class CopyPresenter
 {
     /** Relations every presented copy needs. */
-    public const array WITH = ['destination', 'rule:id,name'];
+    public const array WITH = ['destination', 'rule:id,name', 'archive'];
 
     /**
      * @param  iterable<Copy>  $copies
@@ -56,6 +56,7 @@ final readonly class CopyPresenter
             'server' => ['id' => $copy->server_id, 'uuid' => $copy->server_uuid, 'name' => $copy->server_name],
             'backup' => ['uuid' => $copy->backup_uuid, 'name' => $copy->backup_name, 'local' => $local],
             'kind' => $copy->kind,
+            'archive' => $copy->archive !== null,
             'database' => $copy->database_name,
             'destination' => ['id' => $destination->id, 'name' => $destination->name, 'kind' => $destination->kind, 'format' => $destination->format],
             'rule' => $copy->rule !== null ? ['id' => $copy->rule->id, 'name' => $copy->rule->name] : null,

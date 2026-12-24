@@ -32,11 +32,12 @@ const copy = (changes: Partial<api.ClientCopy>): api.ClientCopy => ({
     bytes: 2 * 1024 ** 3,
     created_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
     destination: 'Hetzner S3',
+    archive: false,
     ...changes,
 });
 
-function renderSlot(overview: api.ClientOverview, permissions: string[] = ['*']) {
-    vi.mocked(api.getClientOverview).mockResolvedValue(overview);
+function renderSlot(overview: Omit<api.ClientOverview, 'can_archive'>, permissions: string[] = ['*']) {
+    vi.mocked(api.getClientOverview).mockResolvedValue({ ...overview, can_archive: false });
     const server = createTestServer({ identifier: 'abcd1234', owner: permissions.includes('*'), permissions });
     host = createExtensionTestHost({ extensionId: 'offsite-backups', prefix: 'ofs', server });
     render(

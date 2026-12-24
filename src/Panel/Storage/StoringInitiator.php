@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OffsiteBackups\Panel\Storage;
 
+use OffsiteBackups\Models\Archive;
 use OffsiteBackups\Models\Destination;
 use Pterodactyl\Contracts\Backups\InitiatesBackups;
 use Pterodactyl\Models\Backup;
@@ -32,6 +33,8 @@ final readonly class StoringInitiator implements InitiatesBackups
 
     public function initiate(Server $server, ?string $name = null, bool $override = false): Backup
     {
+        Archive::refuse($server, unless: 'backing_up');
+
         $disks = app(Disks::class);
         $choice = $disks->choiceFor($server);
 

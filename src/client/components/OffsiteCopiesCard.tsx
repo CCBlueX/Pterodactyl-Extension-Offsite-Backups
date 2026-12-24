@@ -74,6 +74,11 @@ export default function OffsiteCopiesCard() {
                                 Kept off-site
                             </Badge>
                         )}
+                        {backup.archive && (
+                            <Badge variant='soft' tone='accent' size='sm' className='ofs:shrink-0'>
+                                Archive
+                            </Badge>
+                        )}
                     </span>
                     <span className='ofs:block ofs:truncate ofs:text-xs ofs:text-muted-foreground'>{backup.destinations.join(', ')}</span>
                 </div>

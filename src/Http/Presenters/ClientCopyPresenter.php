@@ -29,6 +29,7 @@ final readonly class ClientCopyPresenter
             'bytes' => $copy->source_bytes,
             'created_at' => CopyPresenter::date($copy->created_at),
             'destination' => $copy->destination->name,
+            'archive' => $copy->archive !== null,
         ])->values()->all();
     }
 }

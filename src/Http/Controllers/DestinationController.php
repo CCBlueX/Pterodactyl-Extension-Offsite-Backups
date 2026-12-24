@@ -79,6 +79,7 @@ final class DestinationController
         if ($destination->copies()->exists()) {
             abort_unless($request->boolean('with_copies'), 409, 'This destination still holds copies.');
             abort_if($destination->copies()->where('status', 'running')->exists(), 409, 'A copy to this destination is running. Try again when it is done.');
+            abort_if($destination->copies()->has('archive')->exists(), 409, 'This destination holds archives of servers. Remove them on the Archives tab first.');
 
             set_time_limit(0);
             foreach ($destination->copies()->lazyById(100) as $copy) {

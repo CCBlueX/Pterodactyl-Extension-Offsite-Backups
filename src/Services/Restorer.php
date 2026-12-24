@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OffsiteBackups\Services;
 
+use Closure;
 use OffsiteBackups\Models\Copy;
 use OffsiteBackups\Models\Restore;
 use OffsiteBackups\Panel\Panel;
+use Pterodactyl\Models\Server;
 use Pterodactyl\Models\User;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -38,6 +40,28 @@ final readonly class Restorer
             throw new ConflictHttpException('The server is busy (installing, restoring or suspended). Try again once it is ready.');
         }
 
+        $this->start($copy, $server, $user, $truncate, fn (): string => $this->links->restoreUrl($copy));
+    }
+
+    public function recover(Copy $copy, Server $server, ?User $user): void
+    {
+        $this->start($copy, $server, $user, false, fn (): string => $this->links->recoverUrl($copy));
+    }
+
+    public function abandon(Restore $restore): void
+    {
+        $restore->update(['status' => 'failed']);
+
+        if ($restore->revived !== null) {
+            $this->panel->trashBackup($restore->backup_uuid);
+        }
+    }
+
+    /** @param Closure(): string $url */
+    private function start(Copy $copy, Server $server, ?User $user, bool $truncate, Closure $url): void
+    {
+        $status = $server->status;
+
         try {
             [$backup, $revived] = $this->panel->reviveBackup($server, $copy);
         } catch (Throwable $exception) {
@@ -49,21 +73,30 @@ final readonly class Restorer
             'server_id' => $server->id,
             'backup_uuid' => $copy->backup_uuid,
             'revived' => $revived,
-            'user_id' => $user->id,
+            'user_id' => $user?->id,
             'truncate' => $truncate,
             'status' => 'running',
         ]);
 
         try {
-            $url = $this->links->restoreUrl($copy);
+            $link = $url();
             $this->panel->setStatus($server, $this->panel->restoringStatus());
+
+            if ($status !== null) {
+                $this->panel->sync($server);
+            }
+
             // Wings fetches the link before it answers, so the link must already be committed here.
-            $this->panel->restoreFromUrl($server, $backup, $url, $truncate);
+            $this->panel->restoreFromUrl($server, $backup, $link, $truncate);
         } catch (Throwable $exception) {
             $restore->update(['status' => 'failed']);
 
             if ($this->panel->isRestoring($server->refresh())) {
-                $this->panel->setStatus($server, null);
+                $this->panel->setStatus($server, $status);
+            }
+
+            if ($status !== null) {
+                rescue(fn () => $this->panel->sync($server));
             }
 
             $this->panel->unreviveBackup($backup, $revived);

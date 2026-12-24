@@ -13,7 +13,7 @@ use OffsiteBackups\Storage\Stores;
 /**
  * Opens a destination: its store and, for an encrypted one, the keys from its vault file.
  */
-final readonly class Connector
+readonly class Connector
 {
     public function __construct(private Stores $stores, private Vault $vault) {}
 

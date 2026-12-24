@@ -186,6 +186,8 @@ final readonly class Worker
                 ->where('status', 'queued')
                 ->where(static fn (Builder $query) => $query->whereNull('next_attempt_at')->orWhere('next_attempt_at', '<=', $now))
                 ->whereIn('destination_id', Destination::query()->where('status', '!=', 'paused')->select('id'))
+                ->withExists('archive')
+                ->orderByDesc('archive_exists')
                 ->orderBy('id')
                 ->first();
 

@@ -50,6 +50,17 @@ final class TarSegmenter
 
     private ?int $nextSize = null;
 
+    private int $files = 0;
+
+    private int $bytes = 0;
+
+    private int $newest = 0;
+
+    public function contents(): Contents
+    {
+        return new Contents($this->files, $this->bytes, $this->newest);
+    }
+
     /** @return Generator<int, array{0: int, 1: string}> */
     public function feed(string $data): Generator
     {
@@ -188,6 +199,13 @@ final class TarSegmenter
         }
 
         $this->regular = in_array($type, ['0', "\0", '7'], true);
+
+        if ($this->regular || $type === '2') {
+            $this->files++;
+            $this->bytes += $size;
+            $this->newest = max($this->newest, $this->number(mb_substr($header, 136, 12, '8bit')) ?? 0);
+        }
+
         $this->collecting = $type === 'x';
         $this->remaining = $size;
         $this->padding = (self::BLOCK - $size % self::BLOCK) % self::BLOCK;

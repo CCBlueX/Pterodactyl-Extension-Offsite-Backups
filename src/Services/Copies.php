@@ -6,10 +6,12 @@ namespace OffsiteBackups\Services;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use OffsiteBackups\Formats\Archive;
+use OffsiteBackups\Formats\Archive as ArchiveFormat;
 use OffsiteBackups\Formats\Dedup;
 use OffsiteBackups\Formats\EloquentBlobIndex;
+use OffsiteBackups\Models\Archive;
 use OffsiteBackups\Models\Copy;
 use OffsiteBackups\Models\Destination;
 use OffsiteBackups\Models\Rule;
@@ -34,7 +36,7 @@ final readonly class Copies
     public function __construct(
         private Panel $panel,
         private Connector $connector,
-        private Archive $archive,
+        private ArchiveFormat $archive,
         private Dedup $dedup,
         private Repositories $repositories,
     ) {}
@@ -47,7 +49,7 @@ final readonly class Copies
 
         $server = $this->panel->server((int) $backup->server_id);
 
-        if ($server === null || ! $backup->is_successful || $this->panel->isServerCreatorCopy($backup) || ! Allowance::for($server)['enabled']) {
+        if ($server === null || ! $backup->is_successful || $this->panel->isServerCreatorCopy($backup) || $this->panel->isArchiveBackup($backup) || ! Allowance::for($server)['enabled']) {
             return 0;
         }
 
@@ -114,6 +116,11 @@ final readonly class Copies
         return $copies[0] ?? null;
     }
 
+    public function copyForArchive(Server $server, Backup $backup, Destination $destination): Copy
+    {
+        return $this->make($server, $destination, null, $backup);
+    }
+
     public function retry(Copy $copy): void
     {
         if ($copy->status === 'running') {
@@ -133,6 +140,10 @@ final readonly class Copies
             throw new ConflictHttpException('This copy is running right now. Wait for it to finish.');
         }
 
+        if ($copy->archive()->exists()) {
+            throw new ConflictHttpException('This copy is the archive of a server. It is managed on the Archives tab.');
+        }
+
         $destination = $copy->destination;
 
         if ($copy->path !== null) {
@@ -149,6 +160,20 @@ final readonly class Copies
         }
 
         $copy->delete();
+    }
+
+    public function deleteOf(Archive $archive): void
+    {
+        DB::transaction(function () use ($archive): void {
+            $copy = $archive->copy;
+            $archive->update(['copy_id' => null]);
+
+            if ($copy?->status === 'running') {
+                $copy->delete();
+            } elseif ($copy !== null) {
+                $this->delete($copy);
+            }
+        });
     }
 
     /** The worker reads the copy back on its next round; a full read of a big copy outlasts any web request. */
@@ -192,7 +217,8 @@ final readonly class Copies
         $details = $copy->details ?? [];
         unset($details['check']);
 
-        $copy->forceFill(['checked_at' => CarbonImmutable::now(), 'error' => $error, 'details' => $details] + ($ok ? [] : ['status' => 'failed']))->save();
+        $failed = ! $ok && ! $copy->archive()->exists();
+        $copy->forceFill(['checked_at' => CarbonImmutable::now(), 'error' => $error, 'details' => $details] + ($failed ? ['status' => 'failed'] : []))->save();
 
         return $ok;
     }

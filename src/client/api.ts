@@ -1,6 +1,8 @@
 import { http } from '@pterodactyl/sdk';
 import type {
     Allowance,
+    Archive,
+    ArchivePage,
     BulkResult,
     ClientOverview,
     Copy,
@@ -10,6 +12,7 @@ import type {
     DestinationInput,
     LookupType,
     Named,
+    OfflineServerPage,
     Overview,
     Rule,
     RuleInput,
@@ -21,6 +24,7 @@ import type {
 export type * from './types';
 
 const admin = '/api/admin/extensions/offsite-backups';
+const archives = '/api/client/extensions/offsite-backups/archives';
 const server = (identifier: string) => `/api/client/servers/${identifier}/extensions/offsite-backups`;
 
 export const keys = {
@@ -33,6 +37,9 @@ export const keys = {
     server: (id: number) => ['offsite-backups', 'server', id] as const,
     lookup: (type: LookupType, search: string) => ['offsite-backups', 'lookup', type, search] as const,
     client: (identifier: string) => ['offsite-backups', 'client', identifier] as const,
+    archives: ['offsite-backups', 'archives'] as const,
+    archivePage: (page: number) => ['offsite-backups', 'archive-page', page] as const,
+    offlineServers: (page: number) => ['offsite-backups', 'offline-servers', page] as const,
 };
 
 export const getOverview = async () => (await http.get<Overview>(`${admin}/overview`)).data;
@@ -98,6 +105,32 @@ export const saveAllowance = async (id: number, allowance: Allowance) => {
     await http.put(`${admin}/servers/${id}`, allowance);
 };
 export const copyLatest = async (id: number, destinationId?: number) => (await http.post<{ copy: Copy | null }>(`${admin}/servers/${id}/copy`, destinationId ? { destination_id: destinationId } : {})).data.copy;
+
+export const getArchivePage = async (page: number) => (await http.get<ArchivePage>(`${admin}/archives`, { params: { page } })).data;
+export const getOfflineServers = async (page: number) => (await http.get<OfflineServerPage>(`${admin}/archives/candidates`, { params: { page } })).data;
+export const archiveAsAdmin = async (serverId: number) => {
+    await http.post(`${admin}/archives`, { server_id: serverId });
+};
+export const recoverAsAdmin = async (id: number) => {
+    await http.post(`${admin}/archives/${id}/recover`);
+};
+export const cancelAsAdmin = async (id: number) => {
+    await http.post(`${admin}/archives/${id}/cancel`);
+};
+export const deleteArchive = async (id: number) => {
+    await http.delete(`${admin}/archives/${id}`);
+};
+
+export const getArchives = async () => (await http.get<{ data: Archive[] }>(archives)).data.data;
+export const archiveServer = async (uuid: string) => {
+    await http.post(`${archives}/${uuid}`);
+};
+export const recoverServer = async (uuid: string) => {
+    await http.post(`${archives}/${uuid}/recover`);
+};
+export const cancelArchive = async (uuid: string) => {
+    await http.delete(`${archives}/${uuid}`);
+};
 
 export const lookup = async (type: LookupType, search: string) => (await http.get<{ data: Named[] }>(`${admin}/lookup`, { params: { type, search } })).data.data;
 

@@ -38,6 +38,7 @@ const copy = (changes: Partial<api.Copy>): api.Copy => ({
     server: { id: 7, uuid: 's1', name: 'Survival' },
     backup: { uuid: 'b1', name: 'Nightly', local: true },
     kind: 'backup',
+    archive: false,
     database: null,
     destination: { id: 1, name: 'Hetzner S3', kind: 's3', format: 'dedup' },
     rule: { id: 1, name: 'Every backup' },
